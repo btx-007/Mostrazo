@@ -1,16 +1,23 @@
 # Mostrazo
 
-A very fast, minimalist image viewer for Windows, written in Rust.
+A very fast, minimalist image viewer, written in Rust. Made for Windows; there are untested packages for macOS and Linux.
 
 - Opens **JPEG, PNG, BMP, TIFF** and **camera raw** files (NEF, CR2, CR3, ARW, RW2, RAF, ORF, DNG and more)
 - Fullscreen, with an **EXIF bar** above the image and large **thumbnails** of the folder below; both can be hidden
 - Opens the current image in **PhotoCraft** with one key
-- A single exe, no installation
+
+## Install
+
+Download it from the [latest release](https://github.com/btx-007/Mostrazo/releases/latest). On Windows, take the `.msi`
+(installs for your user, without administrator rights) or the `portable.exe`. They are not signed, so Windows may warn
+about an unknown publisher: choose *More info*, then *Run anyway*.
+
+To open images by double-click, right-click one in Explorer and choose *Open with > Choose another app > Mostrazo*,
+then *Always*.
 
 ## Use
 
-Start `mostrazo.exe` with an image or a folder, or drop one on the window. To open images by double-click, choose
-*Open with > Choose another app* in Explorer and pick `mostrazo.exe`.
+Start Mostrazo with an image or a folder, or drop one on the window.
 
 | Key | |
 |---|---|
@@ -56,6 +63,9 @@ cargo build --release
 cargo test --release
 cargo run --release --example bench -- photo.jpg photo.nef
 ```
+
+The installers are made by the scripts in `scripts/`, on GitHub by `.github/workflows/package.yml`. Pushing a version tag
+such as `v0.1.0` publishes a release.
 
 ## License
 

@@ -1,7 +1,7 @@
 //! The window: image, EXIF bar, thumbnail strip, settings.
 
 use crate::{
-    config::Config,
+    config::{self, Config},
     decode::{self, Decoded, ZOOM_VIEW},
     loader::{Entry, Event, File, Job, Loader},
     meta::Meta,
@@ -211,9 +211,9 @@ impl App {
         let Some(file) = self.current.clone() else { return };
         let Some(exe) = self.config.photocraft() else {
             self.settings_open = true;
-            return self.say("PhotoCraft not found: please choose photocraft.exe");
+            return self.say("PhotoCraft not found: please choose the program");
         };
-        match std::process::Command::new(&exe).arg(&*file).spawn() {
+        match config::open_command(&exe, &file).spawn() {
             Ok(_) => self.say("Opening in PhotoCraft…"),
             Err(e) => self.say(format!("Could not start {}: {e}", exe.display())),
         }
@@ -656,15 +656,15 @@ impl App {
                     let found = self.config.photocraft();
                     let hint = match (&found, self.config.photocraft_path.is_empty()) {
                         (Some(p), true) => format!("found: {}", p.display()),
-                        _ => "path of photocraft.exe".into(),
+                        _ => "path of the PhotoCraft program".into(),
                     };
                     let edit = egui::TextEdit::singleline(&mut self.config.photocraft_path);
                     ui.add(edit.hint_text(hint).desired_width(430.0));
                     if ui.button("Browse…").clicked() {
-                        let dialog = rfd::FileDialog::new()
-                            .set_parent(frame)
-                            .add_filter("Programs", &["exe"])
-                            .add_filter("All files", &["*"]);
+                        let mut dialog = rfd::FileDialog::new().set_parent(frame);
+                        if cfg!(windows) {
+                            dialog = dialog.add_filter("Programs", &["exe"]);
+                        }
                         if let Some(path) = dialog.pick_file() {
                             self.config.photocraft_path = path.to_string_lossy().into_owned();
                         }

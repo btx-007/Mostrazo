@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Mostrazo per-user installer (WiX Toolset 3), built by scripts/package-windows.ps1.
+
+  * Installs for the current user into %LOCALAPPDATA%\Programs\Mostrazo: no administrator prompt.
+  * Adds a Start menu entry and Mostrazo under "Open with" and in Windows' "Default apps" list.
+    It never makes itself the default program; that stays the user's choice.
+
+  Variables (candle -d): Version, RepoDir (repository root), BinDir (folder of mostrazo.exe).
+-->
+<?define Types = jpg;jpeg;jpe;jfif;png;bmp;dib;tif;tiff;nef;nrw;cr2;cr3;crw;arw;srf;sr2;rw2;raf;orf;dng;pef;srw;3fr;iiq;erf;mrw;mef;mos;kdc;dcr ?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Mostrazo" Language="1033" Version="$(var.Version)" Manufacturer="Mostrazo"
+           UpgradeCode="9045404f-dc81-41cd-8cb6-428fbdf4853b">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
+             Platform="x64" Description="Mostrazo image viewer" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Mostrazo is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="MostrazoIcon" SourceFile="$(var.RepoDir)\assets\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="MostrazoIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/btx-007/Mostrazo" />
+
+    <UIRef Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.RepoDir)\packaging\windows\License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="To open images with a double-click: right-click an image in Explorer, choose Open with, Choose another app, Mostrazo, and then Always." />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="ProgramsDir" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="Mostrazo" />
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="AppFiles" Guid="7977e3a2-9e22-4e23-942f-dd3ae52f5163" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Mostrazo\Install" Name="Dir" Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
+        <File Id="MostrazoExe" Name="mostrazo.exe" Source="$(var.BinDir)\mostrazo.exe" />
+        <File Id="LicenseFile" Name="LICENSE.txt" Source="$(var.RepoDir)\LICENSE" />
+        <RemoveFolder Id="RemoveInstallDir" On="uninstall" />
+        <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
+      </Component>
+
+      <Component Id="FileTypes" Guid="a7daea21-7120-4f35-9a5d-25136a39449d" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Classes\Mostrazo.Image" Type="string" Value="Image" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Mostrazo.Image\DefaultIcon" Type="string" Value="[INSTALLDIR]mostrazo.exe,0" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Mostrazo.Image\shell\open" Name="FriendlyAppName" Type="string" Value="Mostrazo" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Mostrazo.Image\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]mostrazo.exe&quot; &quot;%1&quot;" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\mostrazo.exe" Name="FriendlyAppName" Type="string" Value="Mostrazo" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\mostrazo.exe\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]mostrazo.exe&quot; &quot;%1&quot;" />
+        <RegistryValue Root="HKCU" Key="Software\Mostrazo\Capabilities" Name="ApplicationName" Type="string" Value="Mostrazo" />
+        <RegistryValue Root="HKCU" Key="Software\Mostrazo\Capabilities" Name="ApplicationDescription" Type="string" Value="A very fast, minimalist image viewer" />
+        <RegistryValue Root="HKCU" Key="Software\RegisteredApplications" Name="Mostrazo" Type="string" Value="Software\Mostrazo\Capabilities" />
+        <?foreach Ext in $(var.Types) ?>
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\mostrazo.exe\SupportedTypes" Name=".$(var.Ext)" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.$(var.Ext)\OpenWithProgids" Name="Mostrazo.Image" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Mostrazo\Capabilities\FileAssociations" Name=".$(var.Ext)" Type="string" Value="Mostrazo.Image" />
+        <?endforeach ?>
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="ProgramMenuFolder">
+      <Component Id="Shortcuts" Guid="66697aa9-233c-4119-9524-52d0870a6773" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Mostrazo\Install" Name="Shortcuts" Type="integer" Value="1" KeyPath="yes" />
+        <Shortcut Id="MostrazoShortcut" Name="Mostrazo" Description="Image viewer"
+                  Target="[INSTALLDIR]mostrazo.exe" WorkingDirectory="INSTALLDIR" Icon="MostrazoIcon" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="Mostrazo" Level="1">
+      <ComponentRef Id="AppFiles" />
+      <ComponentRef Id="FileTypes" />
+      <ComponentRef Id="Shortcuts" />
+    </Feature>
+  </Product>
+</Wix>

@@ -9,7 +9,7 @@ repository = "https://github.com/btx-007/Mostrazo"
 [dependencies]
 anyhow = "1.0.105"
 bytemuck = "1.25.2"
-eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts"] }
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
 egui = { version = "0.38.1", features = ["bytemuck"] }
 fast_image_resize = { version = "6.2.0", features = ["rayon"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "bmp", "tiff"] }

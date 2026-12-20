@@ -71,11 +71,44 @@ impl Config {
         if configured.is_empty() {
             find_photocraft()
         } else {
-            Some(PathBuf::from(configured)).filter(|p| p.is_file())
+            Some(PathBuf::from(configured)).filter(|p| is_program(p))
         }
     }
 }
 
+/// On macOS a program is usually a folder named Something.app.
+fn is_program(path: &Path) -> bool {
+    path.is_file() || (is_mac_app(path) && path.is_dir())
+}
+
+fn is_mac_app(path: &Path) -> bool {
+    cfg!(target_os = "macos") && path.extension().is_some_and(|e| e == "app")
+}
+
+/// The command that opens `file` in `program`.
+pub fn open_command(program: &Path, file: &Path) -> std::process::Command {
+    let mut command;
+    if is_mac_app(program) {
+        command = std::process::Command::new("open");
+        command.arg("-a").arg(program);
+    } else {
+        command = std::process::Command::new(program);
+    }
+    command.arg(file);
+    command
+}
+
+#[cfg(target_os = "macos")]
+fn find_photocraft() -> Option<PathBuf> {
+    Some(PathBuf::from("/Applications/PhotoCraft.app")).filter(|p| is_program(p))
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn find_photocraft() -> Option<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH")?).map(|p| p.join("photocraft")).find(|p| is_program(p))
+}
+
+#[cfg(windows)]
 fn find_photocraft() -> Option<PathBuf> {
     let inside = [r"ArtCraft\PhotoCraft\photocraft.exe", r"PhotoCraft\photocraft.exe"];
     [("ProgramFiles", ""), ("LOCALAPPDATA", "Programs")]

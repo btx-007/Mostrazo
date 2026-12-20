@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mostrazo
+GenericName=Image viewer
+Comment=A very fast, minimalist image viewer
+Exec=mostrazo %f
+Icon=mostrazo
+Terminal=false
+Categories=Graphics;Photography;Viewer;
+MimeType=image/jpeg;image/png;image/bmp;image/tiff;image/x-nikon-nef;image/x-canon-cr2;image/x-canon-cr3;image/x-sony-arw;image/x-panasonic-rw2;image/x-fuji-raf;image/x-olympus-orf;image/x-adobe-dng;image/x-pentax-pef;

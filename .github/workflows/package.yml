@@ -1,0 +1,111 @@
+# Tests and packages Mostrazo: Windows MSI and portable exe, macOS app (zip), Linux tar.gz.
+# A pushed version tag (v0.1.0, ...) also publishes them as a GitHub release.
+name: Package
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: NASM (for libjpeg-turbo)
+        shell: pwsh
+        run: |
+          choco install nasm -y --no-progress
+          "C:\Program Files\NASM" >> $env:GITHUB_PATH
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release --locked
+      - name: WiX Toolset 3
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download wix3141rtm --repo wixtoolset/wix3 --pattern wix314-binaries.zip --dir $env:RUNNER_TEMP
+          Expand-Archive "$env:RUNNER_TEMP\wix314-binaries.zip" "$env:RUNNER_TEMP\wix"
+      - name: Build the installer
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -WixBin "$env:RUNNER_TEMP\wix"
+      - name: Install, check, uninstall
+        shell: pwsh
+        run: |
+          $msi = (Get-Item dist\*.msi).FullName
+          $dir = "$env:LOCALAPPDATA\Programs\Mostrazo"
+          $link = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Mostrazo.lnk"
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 60; throw "install failed: $($p.ExitCode)" }
+          if (-not (Test-Path "$dir\mostrazo.exe")) { throw "mostrazo.exe not installed" }
+          if (-not (Test-Path $link)) { throw "no Start menu entry" }
+          $command = (Get-Item "HKCU:\Software\Classes\Mostrazo.Image\shell\open\command").GetValue("")
+          if ($command -ne "`"$dir\mostrazo.exe`" `"%1`"") { throw "wrong command: $command" }
+          if ($null -eq (Get-Item "HKCU:\Software\Classes\.rw2\OpenWithProgids").GetValue("Mostrazo.Image")) { throw "no file type" }
+          $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
+          if (Test-Path $dir) { throw "folder left behind" }
+          if (Test-Path "HKCU:\Software\Classes\Mostrazo.Image") { throw "registry entries left behind" }
+          "installer works"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-windows
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release --locked
+      - run: bash scripts/package-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-macos
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-22.04 # older system libraries, so that it also runs on older distributions
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nasm cmake pkg-config libwayland-dev libxkbcommon-dev
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release --locked
+      - run: bash scripts/package-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-linux
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          pattern: pkg-*
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l packages
+          v="${GITHUB_REF_NAME#v}"
+          ls packages | grep -q -- "-$v-" || { echo "the tag does not match the package version"; exit 1; }
+          cat > notes.md <<'NOTES'
+          **Windows:** download the `.msi` and double-click it. It installs for your user, without administrator rights. The `portable.exe` runs without installing. Neither is signed, so if Windows warns about an unknown publisher, choose *More info*, then *Run anyway*.
+
+          **macOS (Apple silicon) and Linux:** built and tested automatically, but nobody has tried the window there yet. On macOS, images can be opened with the O key or by dropping them on the window, not by double-click. On Linux, unpack the archive and run `./install.sh`.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --title "Mostrazo $v" --notes-file notes.md
