@@ -25,16 +25,20 @@ pub struct Decoded {
 }
 
 /// Pixels as stored in the file: not yet upright, RGBA with premultiplied alpha.
-struct Raster {
-    w: usize,
-    h: usize,
-    rgba: Vec<u8>,
-    full: [usize; 2],
-    icc: Option<Vec<u8>>,
+pub(crate) struct Raster {
+    pub w: usize,
+    pub h: usize,
+    pub rgba: Vec<u8>,
+    pub full: [usize; 2],
+    pub icc: Option<Vec<u8>>,
 }
 
 fn is_raw(ext: &str) -> bool {
     !matches!(ext, "TIF" | "TIFF" | "JPG" | "JPEG") && rawler::decoders::supported_extensions().contains(&ext)
+}
+
+fn is_psd(ext: &str) -> bool {
+    matches!(ext, "PSD" | "PSB")
 }
 
 fn extension(path: &Path) -> String {
@@ -44,12 +48,16 @@ fn extension(path: &Path) -> String {
 pub fn is_supported(path: &Path) -> bool {
     let ext = extension(path);
     matches!(ext.as_str(), "JPG" | "JPEG" | "JPE" | "JFIF" | "PNG" | "BMP" | "DIB" | "TIF" | "TIFF")
+        || is_psd(&ext)
         || is_raw(&ext)
 }
 
 /// Decodes `path` so that it fits into `view` (width, height in pixels), never enlarged.
 pub fn decode(path: &Path, view: [u32; 2]) -> Result<Decoded> {
-    let (raster, meta) = if is_raw(&extension(path)) {
+    let ext = extension(path);
+    let (raster, meta) = if is_psd(&ext) {
+        crate::psd::read(path, view)?
+    } else if is_raw(&ext) {
         raw(path, view)?
     } else {
         let data = std::fs::read(path)?;
@@ -84,7 +92,7 @@ pub fn fit([w, h]: [usize; 2], view: [u32; 2]) -> [usize; 2] {
     [w, h].map(|v| ((v as f64 * scale).round() as usize).max(1))
 }
 
-fn jpeg(data: &[u8], view: [u32; 2]) -> Result<Raster> {
+pub(crate) fn jpeg(data: &[u8], view: [u32; 2]) -> Result<Raster> {
     let mut decoder = Decompressor::new()?;
     decoder.set_accept_warnings(true); // show damaged files as far as they go
     let header = decoder.read_header(data)?;

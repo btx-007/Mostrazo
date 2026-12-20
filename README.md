@@ -2,7 +2,7 @@
 
 A very fast, minimalist image viewer, written in Rust. Made for Windows; there are untested packages for macOS and Linux.
 
-- Opens **JPEG, PNG, BMP, TIFF** and **camera raw** files (NEF, CR2, CR3, ARW, RW2, RAF, ORF, DNG and more)
+- Opens **JPEG, PNG, BMP, TIFF**, **PSD/PSB** (PhotoCraft, Photoshop) and **camera raw** files (NEF, CR2, CR3, ARW, RW2, RAF, ORF, DNG and more)
 - Fullscreen, with an **EXIF bar** above the image and large **thumbnails** of the folder below; both can be hidden
 - Opens the current image in **PhotoCraft** with one key
 
@@ -38,12 +38,20 @@ After an image has been changed in another program, Mostrazo reloads it as soon 
 
 ## Settings
 
-PhotoCraft is found by itself in the usual install folders. Otherwise set its path in the settings (S), or in
+PhotoCraft is found by itself in the usual install folders. If [Silverazo](https://github.com/btx-007/Silverazo) or
+[Colorazo](https://github.com/btx-007/Colorazo) is installed as well, Mostrazo uses its launcher, so that images open in
+the PhotoCraft window linked to it. To use something else, set the path in the settings (S), or in
 `%APPDATA%\mostrazo\config.toml`:
 
 ```toml
 photocraft_path = 'D:\Apps\PhotoCraft\photocraft.exe'
 ```
+
+## How PSD files are shown
+
+Mostrazo shows the finished picture that is stored in the file next to the layers; it has no layer list. RGB and grey
+documents with 8 or 16 bits work. For others (CMYK, 32 bits, or saved without *Maximize Compatibility*) only the small
+built-in preview can be shown, if there is one.
 
 ## How raw files are shown
 

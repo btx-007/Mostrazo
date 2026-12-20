@@ -8,7 +8,7 @@
 
   Variables (candle -d): Version, RepoDir (repository root), BinDir (folder of mostrazo.exe).
 -->
-<?define Types = jpg;jpeg;jpe;jfif;png;bmp;dib;tif;tiff;nef;nrw;cr2;cr3;crw;arw;srf;sr2;rw2;raf;orf;dng;pef;srw;3fr;iiq;erf;mrw;mef;mos;kdc;dcr ?>
+<?define Types = jpg;jpeg;jpe;jfif;png;bmp;dib;tif;tiff;psd;psb;nef;nrw;cr2;cr3;crw;arw;srf;sr2;rw2;raf;orf;dng;pef;srw;3fr;iiq;erf;mrw;mef;mos;kdc;dcr ?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*" Name="Mostrazo" Language="1033" Version="$(var.Version)" Manufacturer="Mostrazo"
            UpgradeCode="9045404f-dc81-41cd-8cb6-428fbdf4853b">

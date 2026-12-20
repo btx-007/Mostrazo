@@ -213,6 +213,14 @@ impl App {
             self.settings_open = true;
             return self.say("PhotoCraft not found: please choose the program");
         };
+        // Only the program in front may let others come to the front. Without this, a PhotoCraft that is
+        // already open could stay hidden behind Mostrazo.
+        #[cfg(windows)]
+        // SAFETY: a plain call without pointers.
+        unsafe {
+            use windows_sys::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
+            AllowSetForegroundWindow(ASFW_ANY);
+        }
         match config::open_command(&exe, &file).spawn() {
             Ok(_) => self.say("Opening in PhotoCraft…"),
             Err(e) => self.say(format!("Could not start {}: {e}", exe.display())),

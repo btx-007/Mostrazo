@@ -21,6 +21,12 @@ impl Meta {
         Some(Self::from_exif(&exif))
     }
 
+    /// Reads EXIF that was cut out of its file, as in Photoshop documents.
+    pub fn from_exif_block(data: &[u8]) -> Option<Self> {
+        let data = data.strip_prefix(b"Exif\0\0").unwrap_or(data);
+        Some(Self::from_exif(&Reader::new().read_raw(data.to_vec()).ok()?))
+    }
+
     fn from_exif(exif: &exif::Exif) -> Self {
         let value = |tag| exif.get_field(tag, In::PRIMARY).map(|f| &f.value);
         let text = |tag| match value(tag) {
