@@ -24,7 +24,7 @@ Start Mostrazo with an image or a folder, or drop one on the window.
 | Left, Right, Space | previous / next image |
 | Home, End | first / last image |
 | Mouse wheel, + and − | zoom; drag to move |
-| Double-click, Z | 100 % / fit to screen |
+| Click, Z | 100 % / fit to screen, at the clicked spot |
 | **E** | **open in PhotoCraft** |
 | I | show / hide the EXIF bar |
 | T | show / hide the thumbnails |

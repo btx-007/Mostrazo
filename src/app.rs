@@ -34,7 +34,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("Left  Right  Space", "previous / next image"),
     ("Home  End", "first / last image"),
     ("Mouse wheel  + −", "zoom (drag to move)"),
-    ("Double-click  Z", "100 % / fit to screen"),
+    ("Click  Z", "100 % / fit to screen"),
     ("E", "open in PhotoCraft"),
     ("I", "show / hide EXIF bar"),
     ("T", "show / hide thumbnails"),
@@ -111,6 +111,10 @@ pub struct App {
     message: Option<(String, Instant)>,
     title: String,
     focused: bool,
+    /// When the window last came to the front.
+    focused_at: Option<Instant>,
+    /// The mouse button went down to bring the window to the front, not to zoom.
+    activating: bool,
     #[cfg(windows)]
     splash: Option<crate::splash::Splash>,
     frames: u32,
@@ -146,6 +150,8 @@ impl App {
             message: None,
             title: String::new(),
             focused: true,
+            focused_at: None,
+            activating: false,
             #[cfg(windows)]
             splash: None,
             frames: 0,
@@ -357,6 +363,13 @@ impl App {
 
     fn input(&mut self, ctx: &Context, frame: &eframe::Frame) {
         let focused = ctx.input(|i| i.focused);
+        if focused && !self.focused {
+            self.focused_at = Some(Instant::now());
+        }
+        if ctx.input(|i| i.pointer.primary_pressed()) {
+            // Windows reports the window coming to the front just before the click that did it.
+            self.activating = self.focused_at.is_some_and(|t| t.elapsed().as_secs_f32() < 0.25);
+        }
         if focused
             && !self.focused
             && let Some(folder) = self.current.as_deref().and_then(Path::parent)
@@ -482,7 +495,8 @@ impl App {
         if !typing && (plus || minus) {
             target = Some((scale * if plus { 1.25 } else { 0.8 }, Vec2::ZERO));
         }
-        if response.double_clicked() || (toggle && !typing) {
+        // A click, not a drag: pressed and released without moving.
+        if (response.clicked() && !self.activating) || (toggle && !typing) {
             let to = if self.zoom.is_some() { 0.0 } else { 1.0 };
             target = Some((to, mouse));
         }
